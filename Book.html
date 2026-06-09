@@ -1,1 +1,932 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BusGo — Book Your Ride</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:      #0f1117;
+      --surface:  #f5f6fa;
+      --card:     #ffffff;
+      --accent:   #2563eb;
+      --accent2:  #1e40af;
+      --muted:    #6b7280;
+      --border:   #e2e5ed;
+      --success:  #16a34a;
+      --error:    #dc2626;
+      --radius:   14px;
+      --shadow:   0 4px 24px rgba(15,17,23,.09);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--surface);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--ink);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 10;
+    }
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: #60a5fa; }
+    .header-tag {
+      font-size: .75rem;
+      color: #9ca3af;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    /* ── Hero strip ── */
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #3b82f6 100%);
+      padding: 52px 32px 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 0; right: 0;
+      height: 48px;
+      background: var(--surface);
+      clip-path: ellipse(55% 100% at 50% 100%);
+    }
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -1px;
+      line-height: 1.15;
+    }
+    .hero p {
+      margin-top: 10px;
+      color: #bfdbfe;
+      font-size: 1rem;
+    }
+    .bus-icon {
+      font-size: 2.8rem;
+      margin-bottom: 14px;
+      display: block;
+      animation: bob 3s ease-in-out infinite;
+    }
+    @keyframes bob {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-6px); }
+    }
+
+    /* ── Main layout ── */
+    main {
+      flex: 1;
+      max-width: 860px;
+      margin: -32px auto 48px;
+      width: 100%;
+      padding: 0 20px;
+      position: relative; z-index: 1;
+    }
+
+    /* ── Steps nav ── */
+    .steps {
+      display: flex;
+      gap: 0;
+      margin-bottom: 28px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .step-btn {
+      flex: 1;
+      padding: 14px 8px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--muted);
+      position: relative;
+      transition: color .2s;
+    }
+    .step-btn .step-num {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: grid; place-items: center;
+      font-size: .75rem;
+      font-weight: 700;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .step-btn.active { color: var(--accent); }
+    .step-btn.active .step-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .step-btn.done { color: var(--success); }
+    .step-btn.done .step-num {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+    .step-btn + .step-btn::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 50%; transform: translateY(-50%);
+      width: 1px; height: 40%; background: var(--border);
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 36px 40px;
+    }
+    @media (max-width: 600px) { .card { padding: 24px 20px; } }
+
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--ink);
+    }
+    .card-sub {
+      font-size: .875rem;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    /* ── Panel visibility ── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Form grid ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-grid .full { grid-column: 1; }
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    label {
+      font-size: .8rem;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+    input, select {
+      font-family: 'Inter', sans-serif;
+      font-size: .95rem;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: #fafbfc;
+      color: var(--ink);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+      background: #fff;
+    }
+    input.invalid { border-color: var(--error); }
+    .err-msg {
+      font-size: .78rem;
+      color: var(--error);
+      min-height: 16px;
+    }
+
+    /* ── Route picker ── */
+    .route-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      gap: 14px;
+    }
+    .swap-btn {
+      width: 38px; height: 38px;
+      border: 1.5px solid var(--border);
+      border-radius: 50%;
+      background: #fff;
+      display: grid; place-items: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: background .2s, transform .3s;
+      margin-bottom: 1px;
+    }
+    .swap-btn:hover { background: var(--accent); color: #fff; transform: rotate(180deg); }
+
+    /* ── Seat grid ── */
+    .seat-legend {
+      display: flex; gap: 16px; flex-wrap: wrap;
+      font-size: .8rem; color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .seat-legend span { display: flex; align-items: center; gap: 6px; }
+    .dot {
+      width: 14px; height: 14px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .dot.available { background: #e0e7ff; border: 1.5px solid #818cf8; }
+    .dot.selected  { background: var(--accent); }
+    .dot.booked    { background: #e5e7eb; border: 1.5px solid #d1d5db; }
+
+    .bus-body {
+      background: #f8faff;
+      border: 2px solid #c7d2fe;
+      border-radius: 16px;
+      padding: 20px 24px;
+      position: relative;
+    }
+    .driver-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 2px dashed #c7d2fe;
+      font-size: .78rem;
+      color: var(--muted);
+      align-items: center;
+      gap: 8px;
+    }
+    .driver-seat {
+      width: 38px; height: 38px;
+      border-radius: 8px;
+      background: #c7d2fe;
+      display: grid; place-items: center;
+      font-size: 1.1rem;
+    }
+    .seat-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .seat-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .seat-row .aisle { visibility: hidden; }
+    .seat {
+      width: 100%; aspect-ratio: 1;
+      max-width: 52px;
+      justify-self: center;
+      border-radius: 8px;
+      border: 1.5px solid #818cf8;
+      background: #e0e7ff;
+      cursor: pointer;
+      font-size: .72rem;
+      font-weight: 600;
+      color: #3730a3;
+      display: grid; place-items: center;
+      transition: background .15s, transform .1s, border-color .15s;
+      user-select: none;
+    }
+    .seat:hover:not(.booked):not(.selected) {
+      background: #c7d2fe;
+      transform: scale(1.07);
+    }
+    .seat.selected {
+      background: var(--accent);
+      border-color: var(--accent2);
+      color: #fff;
+    }
+    .seat.booked {
+      background: #e5e7eb;
+      border-color: #d1d5db;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+    .seat-hint {
+      margin-top: 14px;
+      font-size: .82rem;
+      color: var(--muted);
+    }
+
+    /* ── Schedule cards ── */
+    .schedules {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .schedule-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      cursor: pointer;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .schedule-card:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(37,99,235,.1); }
+    .schedule-card.chosen { border-color: var(--accent); background: #eff6ff; }
+    .sch-time {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .sch-info { flex: 1; font-size: .85rem; color: var(--muted); }
+    .sch-info strong { display: block; color: var(--ink); font-size: .9rem; }
+    .sch-price {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .badge {
+      font-size: .7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .badge.warn { background: #fef9c3; color: #854d0e; }
+
+    /* ── Summary ── */
+    .summary-table { width: 100%; border-collapse: collapse; }
+    .summary-table td {
+      padding: 11px 0;
+      font-size: .92rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .summary-table td:first-child { color: var(--muted); width: 45%; }
+    .summary-table td:last-child { font-weight: 600; }
+    .total-row td { font-size: 1.05rem; font-weight: 700; border-bottom: none; padding-top: 18px; }
+    .total-row td:last-child { color: var(--accent); font-size: 1.2rem; }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 32px;
+    }
+    .btn {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: .9rem;
+      font-weight: 600;
+      padding: 11px 26px;
+      border-radius: 9px;
+      border: none;
+      cursor: pointer;
+      transition: background .2s, transform .1s, opacity .2s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent2); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface); color: var(--ink); }
+    .btn-success { background: var(--success); color: #fff; width: 100%; padding: 14px; font-size: 1rem; }
+    .btn-success:hover { background: #15803d; }
+
+    /* ── Confirmation ── */
+    .confirm-box {
+      text-align: center;
+      padding: 16px 0 8px;
+    }
+    .confirm-icon {
+      width: 72px; height: 72px;
+      background: #dcfce7;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 2rem;
+      margin: 0 auto 20px;
+      animation: pop .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes pop {
+      from { transform: scale(0); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .confirm-box h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--success);
+      margin-bottom: 8px;
+    }
+    .confirm-box p { color: var(--muted); font-size: .92rem; }
+    .ticket {
+      margin: 28px 0;
+      background: #f8faff;
+      border: 2px dashed #c7d2fe;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .ticket-ref {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+    .ticket-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+      text-align: left;
+    }
+    .ticket-item label {
+      font-size: .7rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: .06em;
+    }
+    .ticket-item p {
+      font-size: .9rem;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Bus<span>Go</span></div>
+  <span class="header-tag">Online Booking</span>
+</header>
+
+<div class="hero">
+  <span class="bus-icon">🚌</span>
+  <h1>Book Your Bus Ticket</h1>
+  <p>Fast, easy, and reliable intercity travel</p>
+</div>
+
+<main>
+  <!-- Steps -->
+  <div class="steps">
+    <button class="step-btn active" data-step="0">
+      <span class="step-num">1</span>Your Details
+    </button>
+    <button class="step-btn" data-step="1">
+      <span class="step-num">2</span>Route & Date
+    </button>
+    <button class="step-btn" data-step="2">
+      <span class="step-num">3</span>Schedule
+    </button>
+    <button class="step-btn" data-step="3">
+      <span class="step-num">4</span>Seat
+    </button>
+    <button class="step-btn" data-step="4">
+      <span class="step-num">5</span>Confirm
+    </button>
+  </div>
+
+  <!-- Panel 0: Passenger details -->
+  <div class="card panel active" id="panel-0">
+    <div class="card-title">Passenger Details</div>
+    <div class="card-sub">Enter your personal information to continue</div>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="fullname">Full Name</label>
+        <input type="text" id="fullname" placeholder="e.g. Grace Mensah"/>
+        <span class="err-msg" id="err-fullname"></span>
+      </div>
+      <div class="field">
+        <label for="phone">Phone Number</label>
+        <input type="tel" id="phone" placeholder="e.g. 0244123456"/>
+        <span class="err-msg" id="err-phone"></span>
+      </div>
+      <div class="field">
+        <label for="email">Email (optional)</label>
+        <input type="email" id="email" placeholder="grace@example.com"/>
+        <span class="err-msg" id="err-email"></span>
+      </div>
+      <div class="field">
+        <label for="id-type">ID Type</label>
+        <select id="id-type">
+          <option value="">— Select —</option>
+          <option>National ID</option>
+          <option>Passport</option>
+          <option>Voter ID</option>
+          <option>Driver's License</option>
+        </select>
+        <span class="err-msg" id="err-id-type"></span>
+      </div>
+      <div class="field">
+        <label for="id-number">ID Number</label>
+        <input type="text" id="id-number" placeholder="GHA-000000000-0"/>
+        <span class="err-msg" id="err-id-number"></span>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goNext(0)">Continue →</button>
+    </div>
+  </div>
+
+  <!-- Panel 1: Route & date -->
+  <div class="card panel" id="panel-1">
+    <div class="card-title">Choose Your Route</div>
+    <div class="card-sub">Select where you're travelling from and to</div>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Route</label>
+        <div class="route-pair">
+          <div class="field" style="gap:0">
+            <label for="from" style="margin-bottom:6px">From</label>
+            <select id="from">
+              <option value="">Departure city</option>
+              <option>Accra</option><option>Kumasi</option><option>Tamale</option>
+              <option>Cape Coast</option><option>Takoradi</option><option>Sunyani</option>
+              <option>Koforidua</option><option>Ho</option><option>Bolgatanga</option>
+            </select>
+            <span class="err-msg" id="err-from"></span>
+          </div>
+          <button class="swap-btn" title="Swap cities" onclick="swapCities()">⇄</button>
+          <div class="field" style="gap:0">
+            <label for="to" style="margin-bottom:6px">To</label>
+            <select id="to">
+              <option value="">Destination city</option>
+              <option>Accra</option><option>Kumasi</option><option>Tamale</option>
+              <option>Cape Coast</option><option>Takoradi</option><option>Sunyani</option>
+              <option>Koforidua</option><option>Ho</option><option>Bolgatanga</option>
+            </select>
+            <span class="err-msg" id="err-to"></span>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="travel-date">Travel Date</label>
+        <input type="date" id="travel-date"/>
+        <span class="err-msg" id="err-date"></span>
+      </div>
+      <div class="field">
+        <label for="passengers">Passengers</label>
+        <select id="passengers">
+          <option value="1">1 Passenger</option>
+          <option value="2">2 Passengers</option>
+          <option value="3">3 Passengers</option>
+          <option value="4">4 Passengers</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goPrev(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goNext(1)">Search Buses →</button>
+    </div>
+  </div>
+
+  <!-- Panel 2: Schedule -->
+  <div class="card panel" id="panel-2">
+    <div class="card-title">Available Departures</div>
+    <div class="card-sub" id="route-label">Showing trips for your selected route</div>
+    <div class="schedules" id="schedules-list"></div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goPrev(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goNext(2)">Select Seat →</button>
+    </div>
+  </div>
+
+  <!-- Panel 3: Seat -->
+  <div class="card panel" id="panel-3">
+    <div class="card-title">Choose Your Seat</div>
+    <div class="card-sub">Tap a seat to select it — grey seats are already booked</div>
+    <div class="seat-legend">
+      <span><i class="dot available"></i> Available</span>
+      <span><i class="dot selected"></i> Your selection</span>
+      <span><i class="dot booked"></i> Booked</span>
+    </div>
+    <div class="bus-body">
+      <div class="driver-row">
+        <span>Driver</span>
+        <div class="driver-seat">🧑‍✈️</div>
+      </div>
+      <div class="seat-rows" id="seat-grid"></div>
+    </div>
+    <p class="seat-hint" id="seat-hint">No seat selected</p>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goPrev(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goNext(3)">Review Booking →</button>
+    </div>
+  </div>
+
+  <!-- Panel 4: Confirm -->
+  <div class="card panel" id="panel-4">
+    <div class="card-title">Review & Confirm</div>
+    <div class="card-sub">Check your details before completing the booking</div>
+    <table class="summary-table" id="summary-table"></table>
+    <div class="btn-row" style="margin-top:28px; flex-direction:column; align-items:stretch">
+      <button class="btn btn-success" onclick="completeBooking()">✓ Confirm &amp; Pay GHS <span id="pay-amount">0</span></button>
+      <button class="btn btn-ghost" style="margin-top:10px" onclick="goPrev(4)">← Edit Booking</button>
+    </div>
+  </div>
+
+  <!-- Panel 5: Done -->
+  <div class="card panel" id="panel-5">
+    <div class="confirm-box">
+      <div class="confirm-icon">✓</div>
+      <h2>Booking Confirmed!</h2>
+      <p>Your ticket has been booked successfully. Safe travels!</p>
+      <div class="ticket">
+        <div style="font-size:.7rem;text-transform:uppercase;color:var(--muted);letter-spacing:.1em;margin-bottom:4px">Booking Reference</div>
+        <div class="ticket-ref" id="ref-code">—</div>
+        <div class="ticket-meta" id="ticket-meta"></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:13px" onclick="resetApp()">🔄 Book Another Trip</button>
+    </div>
+  </div>
+</main>
+
+<footer>© 2026 BusGo · All rights reserved</footer>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────────
+  let currentStep = 0;
+  const state = {};
+
+  // Pre-booked seats (random)
+  const BOOKED = [3, 7, 12, 15, 18, 22, 27, 31];
+
+  const SCHEDULES = [
+    { id: 'S1', time: '06:00 AM', type: 'VIP', duration: '4h 30m', price: 80, seats: 40, tag: 'Early Bird' },
+    { id: 'S2', time: '09:30 AM', type: 'Express', duration: '3h 45m', price: 110, seats: 20, tag: 'Fast' },
+    { id: 'S3', time: '12:00 PM', type: 'Standard', duration: '5h 00m', price: 55, seats: 45, tag: null },
+    { id: 'S4', time: '03:00 PM', type: 'VIP', duration: '4h 30m', price: 80, seats: 8, tag: 'Few Seats' },
+    { id: 'S5', time: '06:30 PM', type: 'Overnight', duration: '6h 00m', price: 65, seats: 36, tag: null },
+  ];
+
+  // ─── Navigation ──────────────────────────────────────────────────
+  function goPrev(from) {
+    showStep(from - 1);
+  }
+
+  function goNext(from) {
+    if (!validate(from)) return;
+    if (from === 1) buildSchedules();
+    if (from === 2) buildSeatGrid();
+    if (from === 3) buildSummary();
+    showStep(from + 1);
+  }
+
+  function showStep(n) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + n).classList.add('active');
+    document.querySelectorAll('.step-btn').forEach((b, i) => {
+      b.classList.remove('active', 'done');
+      if (i < n) b.classList.add('done');
+      else if (i === n) b.classList.add('active');
+    });
+    currentStep = n;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ─── Validation ─────────────────────────────────────────────────
+  function clearErrors() {
+    document.querySelectorAll('.err-msg').forEach(e => e.textContent = '');
+    document.querySelectorAll('input, select').forEach(el => el.classList.remove('invalid'));
+  }
+  function showError(id, msg) {
+    const el = document.getElementById('err-' + id);
+    const input = document.getElementById(id);
+    if (el) el.textContent = msg;
+    if (input) input.classList.add('invalid');
+  }
+
+  function validate(step) {
+    clearErrors();
+    let ok = true;
+
+    if (step === 0) {
+      const name = document.getElementById('fullname').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const idType = document.getElementById('id-type').value;
+      const idNum = document.getElementById('id-number').value.trim();
+      if (!name || name.split(' ').length < 2) { showError('fullname', 'Enter your full name (first and last).'); ok = false; }
+      if (!/^0[0-9]{9}$/.test(phone)) { showError('phone', 'Enter a valid 10-digit phone number starting with 0.'); ok = false; }
+      if (!idType) { showError('id-type', 'Select an ID type.'); ok = false; }
+      if (!idNum) { showError('id-number', 'Enter your ID number.'); ok = false; }
+      if (ok) {
+        state.name = name; state.phone = phone;
+        state.email = document.getElementById('email').value.trim();
+        state.idType = idType; state.idNum = idNum;
+      }
+    }
+
+    if (step === 1) {
+      const from = document.getElementById('from').value;
+      const to = document.getElementById('to').value;
+      const date = document.getElementById('travel-date').value;
+      if (!from) { showError('from', 'Select departure city.'); ok = false; }
+      if (!to) { showError('to', 'Select destination city.'); ok = false; }
+      if (from && to && from === to) { showError('to', 'Departure and destination must differ.'); ok = false; }
+      if (!date) { showError('date', 'Select a travel date.'); ok = false; }
+      else if (new Date(date) < new Date(new Date().toDateString())) {
+        showError('date', 'Date cannot be in the past.'); ok = false;
+      }
+      if (ok) {
+        state.from = from; state.to = to; state.date = date;
+        state.passengers = parseInt(document.getElementById('passengers').value);
+      }
+    }
+
+    if (step === 2) {
+      if (!state.schedule) {
+        alert('Please choose a departure time.'); ok = false;
+      }
+    }
+
+    if (step === 3) {
+      if (!state.seat) {
+        alert('Please select a seat.'); ok = false;
+      }
+    }
+
+    return ok;
+  }
+
+  // ─── Schedules ───────────────────────────────────────────────────
+  function buildSchedules() {
+    state.schedule = null;
+    document.getElementById('route-label').textContent =
+      `${state.from} → ${state.to} · ${formatDate(state.date)} · ${state.passengers} passenger${state.passengers > 1 ? 's' : ''}`;
+
+    const list = document.getElementById('schedules-list');
+    list.innerHTML = '';
+    SCHEDULES.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'schedule-card';
+      card.dataset.id = s.id;
+      card.innerHTML = `
+        <div class="sch-time">${s.time}</div>
+        <div class="sch-info">
+          <strong>${s.type} Coach</strong>
+          ${s.duration} · ${s.seats} seats left
+        </div>
+        ${s.tag ? `<span class="badge ${s.tag === 'Few Seats' ? 'warn' : ''}">${s.tag}</span>` : ''}
+        <div class="sch-price">GHS ${s.price * state.passengers}</div>
+      `;
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.schedule-card').forEach(c => c.classList.remove('chosen'));
+        card.classList.add('chosen');
+        state.schedule = s;
+      });
+      list.appendChild(card);
+    });
+  }
+
+  // ─── Seat grid ───────────────────────────────────────────────────
+  function buildSeatGrid() {
+    state.seat = null;
+    document.getElementById('seat-hint').textContent = 'No seat selected';
+    const grid = document.getElementById('seat-grid');
+    grid.innerHTML = '';
+    // 8 rows × 4 seats + aisle
+    for (let row = 0; row < 8; row++) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'seat-row';
+      [0, 1, 'aisle', 2, 3].forEach((col, idx) => {
+        if (col === 'aisle') {
+          const gap = document.createElement('div');
+          gap.className = 'aisle';
+          rowEl.appendChild(gap);
+          return;
+        }
+        const seatNum = row * 4 + (col < 2 ? col : col - 1) + 1; // 1-based
+        const realNum = row * 4 + (typeof col === 'number' && col >= 2 ? col - 1 : col) + 1;
+        const num = row * 4 + idx - (idx > 2 ? 1 : 0) + 1;
+        // simpler: just label row/col
+        const label = `${String.fromCharCode(65 + row)}${typeof col === 'number' && col >= 2 ? col : col + 1}`;
+        const seatId = row * 4 + (col >= 2 ? col - 1 : col) + 1;
+        const seat = document.createElement('div');
+        seat.className = 'seat' + (BOOKED.includes(seatId) ? ' booked' : '');
+        seat.textContent = label;
+        seat.dataset.seat = label;
+        if (!BOOKED.includes(seatId)) {
+          seat.addEventListener('click', () => selectSeat(seat, label));
+        }
+        rowEl.appendChild(seat);
+      });
+      grid.appendChild(rowEl);
+    }
+  }
+
+  function selectSeat(el, label) {
+    document.querySelectorAll('.seat.selected').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    state.seat = label;
+    document.getElementById('seat-hint').textContent = `Seat ${label} selected ✓`;
+  }
+
+  // ─── Summary ─────────────────────────────────────────────────────
+  function buildSummary() {
+    const total = state.schedule.price * state.passengers;
+    const rows = [
+      ['Passenger', state.name],
+      ['Phone', state.phone],
+      ['ID', `${state.idType} — ${state.idNum}`],
+      ['From', state.from],
+      ['To', state.to],
+      ['Date', formatDate(state.date)],
+      ['Departure', state.schedule.time],
+      ['Coach', state.schedule.type],
+      ['Seat', state.seat],
+      ['Passengers', state.passengers],
+      ['Price per seat', `GHS ${state.schedule.price}`],
+    ];
+    const table = document.getElementById('summary-table');
+    table.innerHTML = rows.map(([k, v]) =>
+      `<tr><td>${k}</td><td>${v}</td></tr>`
+    ).join('') + `<tr class="total-row"><td>Total</td><td>GHS ${total}</td></tr>`;
+    document.getElementById('pay-amount').textContent = total;
+  }
+
+  // ─── Complete booking ─────────────────────────────────────────────
+  function completeBooking() {
+    const ref = 'BG' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    document.getElementById('ref-code').textContent = ref;
+    const meta = [
+      { label: 'Passenger', value: state.name },
+      { label: 'Route', value: `${state.from} → ${state.to}` },
+      { label: 'Date', value: formatDate(state.date) },
+      { label: 'Departure', value: state.schedule.time },
+      { label: 'Seat', value: state.seat },
+      { label: 'Total Paid', value: `GHS ${state.schedule.price * state.passengers}` },
+    ];
+    document.getElementById('ticket-meta').innerHTML = meta.map(m =>
+      `<div class="ticket-item"><label>${m.label}</label><p>${m.value}</p></div>`
+    ).join('');
+    showStep(5);
+  }
+
+  // ─── Helpers ─────────────────────────────────────────────────────
+  function swapCities() {
+    const f = document.getElementById('from');
+    const t = document.getElementById('to');
+    [f.value, t.value] = [t.value, f.value];
+  }
+
+  function formatDate(d) {
+    if (!d) return '';
+    return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function resetApp() {
+    Object.keys(state).forEach(k => delete state[k]);
+    ['fullname','phone','email','id-number'].forEach(id => document.getElementById(id).value = '');
+    ['id-type','from','to','passengers'].forEach(id => document.getElementById(id).value = id === 'passengers' ? '1' : '');
+    document.getElementById('travel-date').value = '';
+    clearErrors();
+    showStep(0);
+  }
+
+  // ─── Set min date to today ────────────────────────────────────────
+  (function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('travel-date').min = today;
+  })();
+</script>
+</body>
+</html>
